@@ -87,15 +87,7 @@ function renderSlideGrid(slides, actions) {
           usageLine(slide.usage) && h('div', { class: 'slide-card-usage' }, usageLine(slide.usage)),
         ]),
         h('div', { class: 'slide-card-actions slide-card-actions-stack' }, [
-          h(
-            'button',
-            {
-              class: 'btn btn-primary btn-sm',
-              onClick: () => actions.onCopySlide(slide),
-              'data-testid': `button-copy-${slide.slideId}`,
-            },
-            [svgIcon('download'), 'Скачать слайд']
-          ),
+          renderSlideDownload(slide, actions),
           h(
             'button',
             {
@@ -110,6 +102,33 @@ function renderSlideGrid(slides, actions) {
       ])
     )
   );
+}
+
+// Кнопка «Скачать слайд» + строка статуса под ней. Пока слайд вырезается и готовится,
+// кнопка серая и неактивна, в ней крутится спиннер, а строка рассказывает, что происходит.
+// Состояние берется из actions.getSlideDownloadStage, поэтому переживает перерисовку списка.
+function renderSlideDownload(slide, actions) {
+  const status = h('div', { class: 'download-status', role: 'status', 'aria-live': 'polite', 'data-testid': `download-status-${slide.slideId}` });
+  const button = h('button', {
+    class: 'btn btn-primary btn-sm',
+    'data-testid': `button-copy-${slide.slideId}`,
+    onClick: () => {
+      if (button.disabled) return;
+      actions.onCopySlide(slide, setStage);
+    },
+  });
+  function setStage(stage) {
+    const busy = !!stage;
+    button.disabled = busy;
+    button.classList.toggle('is-busy', busy);
+    button.setAttribute('aria-busy', busy ? 'true' : 'false');
+    button.replaceChildren(...(busy
+      ? [h('span', { class: 'spinner spinner-sm', 'aria-hidden': 'true' }), 'Готовим слайд…']
+      : [svgIcon('download'), 'Скачать слайд']));
+    status.textContent = stage || '';
+  }
+  setStage(actions.getSlideDownloadStage ? actions.getSlideDownloadStage(slide.slideId, setStage) : null);
+  return h('div', { class: 'slide-download' }, [button, status]);
 }
 
 // Карточки для результатов типа "презентация" (когда пользователь искал всю презентацию, а не слайд).

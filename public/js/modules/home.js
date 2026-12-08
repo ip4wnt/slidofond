@@ -2,7 +2,7 @@ import { h, mount } from './render.js';
 import { svgIcon, spaceIcon } from './icons.js';
 
 // Главная по макету Figma (страница 1-136): строка поиска с золотой стрелкой, под ней
-// режимы «Найти слайд» / «Найти презентацию», внизу экрана — пять пространств. Возвращает слот для результатов поиска.
+// режимы «Найти слайд» / «Найти презентацию»; над строкой — «Где ищем:» и пять пространств. Возвращает слот для результатов поиска.
 export function renderHome(container, { spaces, activeSpaceId, view, query, searchMode }, { onSelectSpace, onSubmitSearch, onSetSearchMode }) {
   const isIdle = view === 'idle';
 
@@ -41,7 +41,7 @@ export function renderHome(container, { spaces, activeSpaceId, view, query, sear
 
   const resultsSlot = h('div', { class: 'results-area' });
 
-  const spacesRow = h('div', { class: 'spaces-row', role: 'group', 'aria-label': 'Пространства' }, spaces.map((space) =>
+  const spacesRow = h('div', { class: 'spaces-row', role: 'group', 'aria-labelledby': 'spaces-heading' }, spaces.map((space) =>
     h('button', {
       class: `pill space-circle${space.id === activeSpaceId ? ' active' : ''}`,
       title: space.name,
@@ -53,13 +53,19 @@ export function renderHome(container, { spaces, activeSpaceId, view, query, sear
   ));
 
   const view_ = h('div', { class: `home-view ${isIdle ? 'centered' : 'top-aligned'}` }, [
-    h('div', { class: 'home-search-block' }, [searchBox, modeRow]),
+    h('div', { class: 'home-search-block' }, [
+      h('div', { class: 'spaces-block' }, [
+        h('div', { class: 'spaces-heading', id: 'spaces-heading' }, 'Где ищем:'),
+        spacesRow,
+      ]),
+      searchBox,
+      modeRow,
+    ]),
     !isIdle && resultsSlot,
-    isIdle && h('div', { class: 'home-spacer' }),
-    spacesRow,
   ]);
 
   mount(container, view_);
-  if (isIdle) setTimeout(() => input.focus(), 0);
+  // не перехватываем фокус, если поверх открыт диалог (например, смена пароля из меню)
+  if (isIdle) setTimeout(() => { if (!document.querySelector('.modal-overlay')) input.focus(); }, 0);
   return resultsSlot;
 }

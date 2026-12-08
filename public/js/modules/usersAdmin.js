@@ -36,7 +36,18 @@ export function openUsersAdminDialog(users, actions) {
                 Object.entries(ROLE_LABELS).map(([value, label]) => h('option', { value, selected: value === u.role }, label))
               ),
             ]),
-            h('td', {}, [
+            h('td', { class: 'users-actions' }, [
+              h(
+                'button',
+                {
+                  class: 'icon-btn',
+                  'aria-label': `Сменить пароль пользователя ${u.login}`,
+                  title: 'Сменить пароль',
+                  'data-testid': `button-password-user-${u.id}`,
+                  onClick: () => actions.onChangePassword(u),
+                },
+                [svgIcon('key')]
+              ),
               h(
                 'button',
                 {

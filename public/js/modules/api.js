@@ -53,6 +53,7 @@ export const api = {
   logout: () => request('POST', '/api/auth/logout'),
   me: () => request('GET', '/api/auth/me'),
 
+  changeOwnPassword: (currentPassword, newPassword) => request('POST', '/api/auth/change-password', { currentPassword, newPassword }),
   // users (admin)
   listUsers: () => request('GET', '/api/users'),
   createUser: (data) => request('POST', '/api/users', data),

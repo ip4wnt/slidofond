@@ -45,6 +45,9 @@ router.patch('/:id', requireAuth, requireRole('admin'), (req, res) => {
   if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
 
   const { displayName, role, password } = req.body || {};
+  if (password !== undefined && String(password).length < 6) {
+    return res.status(400).json({ error: 'Пароль должен быть не короче 6 символов' });
+  }
   if (role && !['reader', 'editor', 'admin'].includes(role)) {
     return res.status(400).json({ error: 'Некорректная роль' });
   }

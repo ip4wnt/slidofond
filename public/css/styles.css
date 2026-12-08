@@ -242,7 +242,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: 
 .home-view.top-aligned { justify-content: flex-start; }
 .home-view.top-aligned .home-search-block { margin-top: 0; }
 
-.home-search-block { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); position: relative; z-index: 1; }
+.home-search-block { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-6); position: relative; z-index: 1; }
 
 .search-box-wrap { width: 100%; max-width: 864px; position: relative; }
 .search-box {
@@ -272,10 +272,11 @@ h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: 
 .mode-row { display: flex; flex-wrap: wrap; gap: var(--space-8); justify-content: center; }
 .mode-pill { height: 47px; padding: 0 32px; font-size: var(--text-lg); font-weight: 400; }
 
-.home-spacer { flex: 1; min-height: var(--space-10); }
+.spaces-block { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.spaces-heading { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
 .spaces-row {
   display: flex; flex-wrap: wrap; gap: var(--space-6); justify-content: center;
-  position: relative; z-index: 1; margin-top: var(--space-8);
+  position: relative; z-index: 1;
 }
 .space-circle { width: 109px; height: 86px; }
 .space-icon-img { width: 56px; height: 48px; object-fit: contain; }
@@ -673,6 +674,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: 
 .users-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .users-table th { text-align: left; padding: var(--space-3); color: var(--color-text-muted); border-bottom: 1px solid var(--color-divider); font-size: var(--text-xs); text-transform: uppercase; }
 .users-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-divider); }
+.users-actions { display: flex; gap: var(--space-1); justify-content: flex-end; }
 .role-select { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-surface); font-size: var(--text-xs); }
 
 @media (max-width: 860px) {
@@ -825,3 +827,13 @@ h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: 
 .upload-invite .btn svg { width: 15px; height: 15px; }
 .upload-invite-hint { margin: 0; font-size: var(--text-xs); color: var(--color-text-faint); text-align: center; }
 .file-list-footer { display: flex; justify-content: center; padding: var(--space-6) 0 var(--space-4); }
+
+/* Скачивание слайда: пока файл готовится, кнопка серая, со спиннером, под ней — что происходит */
+.slide-download { display: flex; flex-direction: column; gap: var(--space-1); }
+.btn.is-busy, .btn.is-busy:disabled {
+  background: var(--color-surface-offset); color: var(--color-text-muted);
+  box-shadow: none; filter: none; opacity: 1; cursor: progress;
+}
+.spinner-sm { width: 14px; height: 14px; border-width: 2px; flex-shrink: 0; }
+.download-status { font-size: var(--text-xs); color: var(--color-text-muted); text-align: center; min-height: 0; }
+.download-status:empty { display: none; }

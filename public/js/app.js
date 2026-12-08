@@ -7,7 +7,7 @@ import { renderLoading, renderSearchResults, renderBuildResult, isBuildRequest }
 import { renderStorageShell, renderFolderTree, renderFileList } from './modules/storage.js';
 import { renderGenerateScreen, initGenerateWizard, prefillGenerateMode, prefillGenerateFromSearch } from './modules/generate.js';
 import { openGallery } from './modules/slideGallery.js';
-import { promptDialog, confirmDialog } from './modules/dialogs.js';
+import { promptDialog, confirmDialog, changePasswordDialog } from './modules/dialogs.js';
 import { openUsersAdminDialog } from './modules/usersAdmin.js';
 import { showToast } from './modules/toast.js';
 import { svgIcon } from './modules/icons.js';
@@ -78,6 +78,7 @@ function renderAppHeader(user, state) {
     // Генерация таблиц/графиков по данным (экран generate) скрыта из меню до реализации
     // полноценной генерации презентаций; код модуля сохранен.
     user.role === 'admin' && { id: 'users', label: 'Пользователи', icon: 'users', onClick: () => { closeMenu(); onOpenUsersAdmin(); }, testid: 'menu-users' },
+    { id: 'password', label: 'Сменить пароль', icon: 'key', onClick: () => { closeMenu(); onChangeOwnPassword(); }, testid: 'menu-change-password' },
   ].filter(Boolean);
 
   const burgerWrap = h('div', { class: 'burger-wrap' }, [
@@ -331,14 +332,36 @@ async function onOpenInExplorer(slide) {
   }
 }
 
-async function onCopySlide(slide) {
+// Текущий этап скачивания по slideId: пока запись есть, повторное нажатие игнорируется,
+// а перерисованная карточка сразу показывает кнопку в состоянии «готовим».
+const slideDownloads = new Map();
+
+// Вызывается при отрисовке карточки: перепривязывает обновление статуса к новой кнопке.
+function getSlideDownloadStage(slideId, setStage) {
+  const entry = slideDownloads.get(slideId);
+  if (!entry) return null;
+  entry.setStage = setStage;
+  return entry.stage;
+}
+
+async function onCopySlide(slide, setStage) {
+  if (slideDownloads.has(slide.slideId)) return;
+  const entry = { stage: null, setStage };
+  slideDownloads.set(slide.slideId, entry);
+  const stage = (text) => {
+    entry.stage = text;
+    try { entry.setStage && entry.setStage(text); } catch { /* карточка могла быть удалена */ }
+  };
   try {
+    stage('Вырезаем слайд из презентации…');
     const built = await api.buildPresentation([slide.slideId], `Слайд: ${slide.title || ''}`);
     const base = (slide.originalFilename || 'presentation').replace(/\.pptx?$/i, '');
     const name = `${base} - слайд ${(slide.index ?? 0) + 1}`;
+    stage('Сохраняем слайд в отдельный файл…');
     // Скачиваем через blob, чтобы имя файла задавалось на клиенте и не зависело от разбора заголовков браузером
     const response = await fetch(api.buildDownloadUrl(built.id, name), { credentials: 'same-origin' });
     if (!response.ok) throw new Error('Не удалось скачать подготовленный файл');
+    stage('Готовим файл к скачиванию…');
     const blobUrl = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = blobUrl;
@@ -350,6 +373,9 @@ async function onCopySlide(slide) {
     showToast('Слайд скачивается отдельным файлом .pptx', 'success');
   } catch (err) {
     showToast(err.message, 'error');
+  } finally {
+    slideDownloads.delete(slide.slideId);
+    stage(null);
   }
 }
 
@@ -777,6 +803,17 @@ async function ensurePresentationDetails(id) {
   }
 }
 
+// ============ ПАРОЛИ ============
+// Свой пароль меняет любой пользователь (с вводом текущего), чужие — только администратор.
+async function onChangeOwnPassword() {
+  const changed = await changePasswordDialog({
+    title: 'Смена пароля',
+    requireCurrent: true,
+    onSubmit: ({ currentPassword, newPassword }) => api.changeOwnPassword(currentPassword, newPassword),
+  });
+  if (changed) showToast('Пароль изменён', 'success');
+}
+
 // ============ USERS ADMIN ============
 async function onOpenUsersAdmin() {
   try {
@@ -789,6 +826,14 @@ async function onOpenUsersAdmin() {
           showToast(err.message, 'error');
           return null;
         }
+      },
+      onChangePassword: async (u) => {
+        const changed = await changePasswordDialog({
+          title: 'Смена пароля',
+          subtitle: `Пользователь: ${u.displayName} (${u.login})`,
+          onSubmit: ({ newPassword }) => api.updateUser(u.id, { password: newPassword }),
+        });
+        if (changed) showToast(`Пароль пользователя «${u.login}» изменён`, 'success');
       },
       onUpdateRole: async (id, role) => {
         try {
@@ -865,7 +910,7 @@ function render() {
       renderSearchResults(
         resultsSlot,
         { query: state.query, intent: state.searchIntent, slides: state.searchResults, presentations: state.presentationResults, context: state.searchContext },
-        { onBackHome, onPreviewSlide, onCopySlide, onOpenInExplorer, onOpenPresentation: onOpenPresentationFromSearch, onDownloadPresentation: onDownloadPresentationFromSearch }
+        { onBackHome, onPreviewSlide, onCopySlide, getSlideDownloadStage, onOpenInExplorer, onOpenPresentation: onOpenPresentationFromSearch, onDownloadPresentation: onDownloadPresentationFromSearch }
       );
     } else if (state.homeView === 'build-result') {
       renderBuildResult(resultsSlot, state.buildResult, { onBackHome });
