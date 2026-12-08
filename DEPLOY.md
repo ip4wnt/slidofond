@@ -12,6 +12,16 @@ SLIDEVAULT_DATA_DIR=/srv/slidevault-data
 
 Текущий рабочий сервер: `procurator@158.160.179.222`, код в `/opt/slidevault`, данные на втором диске (500 ГБ) в `/srv/slidevault-data`, сервис `slidevault.service`, окружение в `/etc/slidevault.env`, nginx проксирует 80 → 8000.
 
+### Как выкатить обновление
+
+`/opt/slidevault` — git-клон публичного репозитория GitHub (владелец файлов — пользователь `slidevault`). После `git push` в `main` достаточно одной команды со своего компьютера:
+
+```powershell
+ssh -i "C:\Users\<you>\.ssh\<ключ>" procurator@158.160.179.222 "sudo bash /opt/slidevault/update_server.sh"
+```
+
+Скрипт подтягивает `main`, при изменении `package*.json` ставит зависимости, перезапускает `slidevault.service` и проверяет, что сайт отвечает. Данные в `/srv/slidevault-data` не затрагиваются.
+
 ## 1. Требования на сервере
 
 - Node.js 18+ и npm
