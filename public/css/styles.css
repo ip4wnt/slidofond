@@ -837,3 +837,9 @@ h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: 
 .spinner-sm { width: 14px; height: 14px; border-width: 2px; flex-shrink: 0; }
 .download-status { font-size: var(--text-xs); color: var(--color-text-muted); text-align: center; min-height: 0; }
 .download-status:empty { display: none; }
+
+/* Поля паролей без type="password" (см. secretInput в dialogs.js): символы скрыты точками */
+.secret-input {
+  -webkit-text-security: disc;
+  text-security: disc;
+}

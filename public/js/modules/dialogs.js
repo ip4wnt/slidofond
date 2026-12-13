@@ -8,8 +8,14 @@ function openOverlay(bodyBuilder) {
       resolve(result);
     }
     overlay.appendChild(bodyBuilder(close));
+    // Закрываем по клику на фон, только если и нажатие, и отпускание были на фоне:
+    // иначе диалог закрывался бы, когда пользователь выделяет текст в поле или
+    // кликает по всплывающему окну браузера поверх страницы.
+    let downOnOverlay = false;
+    overlay.addEventListener('mousedown', (e) => { downOnOverlay = e.target === overlay; });
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) close(null);
+      if (e.target === overlay && downOnOverlay) close(null);
+      downOnOverlay = false;
     });
     document.body.appendChild(overlay);
     const firstInput = overlay.querySelector('input, textarea');
@@ -65,21 +71,47 @@ export function confirmDialog({ title, message, confirmLabel = 'Удалить',
   );
 }
 
+// Поле ввода пароля без type="password".
+// На сайте без HTTPS браузеры (Chrome, Яндекс Браузер) при фокусе в поле type="password"
+// показывают предупреждение о незащищенном соединении и вмешиваются в форму. Поэтому
+// используем обычное текстовое поле, а символы скрываем через CSS -webkit-text-security.
+// Если браузер это свойство не поддерживает, остаемся на type="password".
+const TEXT_SECURITY_SUPPORTED =
+  typeof CSS !== 'undefined' && CSS.supports && CSS.supports('-webkit-text-security', 'disc');
+
+export function secretInput(attrs = {}) {
+  if (!TEXT_SECURITY_SUPPORTED) return h('input', { ...attrs, type: 'password' });
+  return h('input', {
+    ...attrs,
+    type: 'text',
+    class: ['secret-input', attrs.class].filter(Boolean).join(' '),
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    autocorrect: 'off',
+    spellcheck: false,
+    'data-lpignore': 'true',
+    'data-1p-ignore': 'true',
+    'data-form-type': 'other',
+  });
+}
+
 // Смена пароля. requireCurrent — свой пароль (нужен текущий); иначе администратор задает пароль другому.
 // onSubmit({ currentPassword, newPassword }) должен бросить ошибку, если сервер отказал: тогда
 // диалог остается открытым и показывает текст ошибки. Возвращает true, если пароль изменен.
 export function changePasswordDialog({ title = 'Смена пароля', subtitle = '', requireCurrent = false, onSubmit }) {
   return openOverlay((close) => {
-    const field = (label, name, autocomplete) =>
+    // minlength — только для нового пароля: текущий может быть короче (например, стартовый admin/admin)
+    const field = (label, name, autocomplete, minlength) =>
       h('div', { class: 'field' }, [
         h('label', { for: `pwd-${name}` }, label),
-        h('input', { id: `pwd-${name}`, name, type: 'password', autocomplete, required: true, minlength: 6, 'data-testid': `input-${name}` }),
+        secretInput({ id: `pwd-${name}`, name, autocomplete, required: true, minlength, 'data-testid': `input-${name}` }),
       ]);
     const error = h('div', { class: 'field-error', role: 'alert', 'data-testid': 'password-error' });
     const submitBtn = h('button', { class: 'btn btn-primary', type: 'submit', 'data-testid': 'button-save-password' }, 'Сохранить');
 
     const form = h('form', {
       class: 'modal-box',
+      autocomplete: 'off',
       onSubmit: async (e) => {
         e.preventDefault();
         const currentPassword = requireCurrent ? form.currentPassword.value : undefined;
@@ -102,8 +134,8 @@ export function changePasswordDialog({ title = 'Смена пароля', subtit
       h('div', { class: 'modal-body' }, [
         subtitle && h('p', { class: 'field-hint' }, subtitle),
         requireCurrent && field('Текущий пароль', 'currentPassword', 'current-password'),
-        field('Новый пароль', 'newPassword', 'new-password'),
-        field('Повторите новый пароль', 'repeatPassword', 'new-password'),
+        field('Новый пароль', 'newPassword', 'new-password', 6),
+        field('Повторите новый пароль', 'repeatPassword', 'new-password', 6),
         error,
       ]),
       h('div', { class: 'modal-footer' }, [

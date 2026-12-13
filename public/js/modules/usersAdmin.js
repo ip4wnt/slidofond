@@ -1,5 +1,6 @@
 import { h } from './render.js';
 import { svgIcon } from './icons.js';
+import { secretInput } from './dialogs.js';
 
 const ROLE_LABELS = { reader: 'Читатель', editor: 'Редактор', admin: 'Администратор' };
 
@@ -91,7 +92,7 @@ export function openUsersAdminDialog(users, actions) {
       [
         h('input', { name: 'login', placeholder: 'Логин', required: true, style: 'flex:1;min-width:100px;padding:8px;border-radius:6px;border:1px solid var(--color-border);' }),
         h('input', { name: 'displayName', placeholder: 'Имя', required: true, style: 'flex:1;min-width:100px;padding:8px;border-radius:6px;border:1px solid var(--color-border);' }),
-        h('input', { name: 'password', type: 'password', placeholder: 'Пароль', required: true, style: 'flex:1;min-width:100px;padding:8px;border-radius:6px;border:1px solid var(--color-border);' }),
+        secretInput({ name: 'password', placeholder: 'Пароль', required: true, style: 'flex:1;min-width:100px;padding:8px;border-radius:6px;border:1px solid var(--color-border);' }),
         h(
           'select',
           { name: 'role', style: 'padding:8px;border-radius:6px;border:1px solid var(--color-border);' },
